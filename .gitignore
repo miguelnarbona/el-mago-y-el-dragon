@@ -1,0 +1,14 @@
+﻿@'
+# Build / Gradle / IDE
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+*.hprof
+*.pyc
+__pycache__/
+*.docx
+*.ps1
+'@ | Out-File -FilePath ".gitignore" -Encoding utf8
