@@ -536,7 +536,6 @@ class WorldEngine(
                     boss.vy = 190f
                     triggerShake(0.24f, 8.5f)
                     spawnDirectionalBurst(boss.x + boss.width * 0.7f, boss.y + boss.height * 0.5f, Color.rgb(255, 120, 40), 18, 1f, -0.2f, 0.5f, 150f, 320f)
-                    boss.vy = 190f
                 }
             }
             DragonAttackPhase.SWOOP_CHARGE -> {
@@ -565,9 +564,9 @@ class WorldEngine(
                             damage = (20f + currentLevelNumber * 4f) * mult,
                             fromPlayer = false
                         )
+                    )
                     triggerShake(0.12f, 3.5f)
                     spawnBurst(dropX, 30f, Color.rgb(255, 140, 40), 8, 40f, 160f, 2.5f, 5.5f, 0.2f, 0.4f, true)
-                }
                 }
                 if (boss.phaseTimer <= 0f) {
                     boss.phase = DragonAttackPhase.IDLE_HOVER
