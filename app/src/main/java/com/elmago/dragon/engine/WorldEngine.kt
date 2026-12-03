@@ -43,6 +43,7 @@ class WorldEngine(
     var bannerTimer: Float = 0f
     var screenShakeTimer: Float = 0f
     var screenShakeMagnitude: Float = 0f
+    var screenShakeMaxDuration: Float = 0.001f
     var worldTime: Float = 0f
 
     var leaderboardEntries: List<LeaderboardEntry> = emptyList()
@@ -227,7 +228,12 @@ class WorldEngine(
     fun update(dt: Float, input: InputController) {
         worldTime += dt
         if (bannerTimer > 0f) bannerTimer = max(0f, bannerTimer - dt)
-        if (screenShakeTimer > 0f) screenShakeTimer = max(0f, screenShakeTimer - dt)
+        if (screenShakeTimer > 0f) {
+            screenShakeTimer = max(0f, screenShakeTimer - dt)
+            val factor = (screenShakeTimer / screenShakeMaxDuration).coerceIn(0f, 1f)
+            screenShakeMagnitude *= factor
+            if (screenShakeTimer <= 0f) screenShakeMagnitude = 0f
+        }
 
         if (state != GameState.PLAYING) return
 
@@ -272,12 +278,16 @@ class WorldEngine(
             wizard.mana -= 8f
             wizard.fatigue = min(100f, wizard.fatigue + 6f)
             audio.playDash()
-            spawnBurst(wizard.x + wizard.width / 2f, wizard.y + wizard.height / 2f, Color.CYAN, 12)
+            val dashDir = if (wizard.facingRight) -1f else 1f
+            spawnDirectionalBurst(wizard.x + wizard.width / 2f, wizard.y + wizard.height / 2f, Color.rgb(80, 235, 255), 16, dashDir, 0f, 0.65f, 160f, 380f)
         }
 
         val moveSpeed = 340f * wizard.speedMultiplier
         if (wizard.dashTimer > 0f) {
             wizard.dashTimer = max(0f, wizard.dashTimer - dt)
+            if (Random.nextFloat() < 0.65f) {
+                spawnBurst(wizard.x + Random.nextFloat() * wizard.width, wizard.y + Random.nextFloat() * wizard.height, Color.rgb(100, 240, 255), 2, 20f, 90f, 1.8f, 3.8f, 0.15f, 0.3f, false)
+            }
             val dir = if (wizard.facingRight) 1f else -1f
             wizard.vx = dir * 820f
             wizard.vy = 0f
@@ -301,7 +311,7 @@ class WorldEngine(
                 wizard.jumpsRemaining--
                 wizard.fatigue = min(100f, wizard.fatigue + 2.2f)
                 audio.playJump()
-                spawnBurst(wizard.x + wizard.width / 2f, wizard.y + wizard.height, Color.rgb(160, 220, 255), 8)
+                spawnDirectionalBurst(wizard.x + wizard.width / 2f, wizard.y + wizard.height, Color.rgb(160, 220, 255), 10, 0f, 1f, 0.9f, 60f, 210f)
             }
 
             wizard.vy += 1520f * dt
@@ -389,7 +399,13 @@ class WorldEngine(
         } else {
             audio.playArcaneBlast()
             haptics.pulseHeavySpell()
-            triggerShake(0.18f, 6f)
+            if (spell == SpellType.ARCANE_NOVA) {
+                triggerShake(0.28f, 9.5f)
+                spawnBurst(startX, startY, Color.rgb(215, 110, 255), 18, 90f, 320f, 3f, 7f, 0.25f, 0.55f, true)
+            } else {
+                triggerShake(0.16f, 5.5f)
+                spawnDirectionalBurst(startX, startY, Color.rgb(255, 140, 40), 12, dir, 0f, 0.45f, 120f, 280f)
+            }
         }
     }
 
@@ -478,12 +494,15 @@ class WorldEngine(
                     ).random()
                     boss.phaseTimer = 0.85f
                     audio.playDragonRoar()
+                    val auraColor = if (currentLevelNumber == 2) Color.rgb(180, 60, 255) else Color.rgb(255, 120, 30)
+                    spawnBurst(boss.x + boss.width * 0.45f, boss.y + boss.height * 0.45f, auraColor, 26, 80f, 300f, 3.5f, 7.5f, 0.3f, 0.6f, true)
                 }
             }
             DragonAttackPhase.TELEGRAPH_BREATH -> {
                 if (boss.phaseTimer <= 0f) {
                     boss.phase = DragonAttackPhase.FIRE_BREATH
                     boss.phaseTimer = 1.25f
+                    triggerShake(0.12f, 3.5f)
                 }
             }
             DragonAttackPhase.FIRE_BREATH -> {
@@ -501,6 +520,7 @@ class WorldEngine(
                             fromPlayer = false
                         )
                     )
+                    spawnDirectionalBurst(boss.x, boss.y + boss.height * 0.48f, Color.rgb(255, 100, 30), 5, -1f, 0f, 0.4f, 120f, 260f)
                 }
                 if (boss.phaseTimer <= 0f) {
                     boss.phase = DragonAttackPhase.IDLE_HOVER
@@ -513,6 +533,9 @@ class WorldEngine(
                     boss.phase = DragonAttackPhase.SWOOP_CHARGE
                     boss.phaseTimer = 1.1f
                     boss.vx = -690f * mult
+                    boss.vy = 190f
+                    triggerShake(0.24f, 8.5f)
+                    spawnDirectionalBurst(boss.x + boss.width * 0.7f, boss.y + boss.height * 0.5f, Color.rgb(255, 120, 40), 18, 1f, -0.2f, 0.5f, 150f, 320f)
                     boss.vy = 190f
                 }
             }
@@ -542,7 +565,9 @@ class WorldEngine(
                             damage = (20f + currentLevelNumber * 4f) * mult,
                             fromPlayer = false
                         )
-                    )
+                    triggerShake(0.12f, 3.5f)
+                    spawnBurst(dropX, 30f, Color.rgb(255, 140, 40), 8, 40f, 160f, 2.5f, 5.5f, 0.2f, 0.4f, true)
+                }
                 }
                 if (boss.phaseTimer <= 0f) {
                     boss.phase = DragonAttackPhase.IDLE_HOVER
@@ -563,6 +588,26 @@ class WorldEngine(
             p.x += p.vx * dt
             p.y += p.vy * dt
             p.lifeSeconds -= dt
+            if (Random.nextFloat() < 0.48f) {
+                val trailColor = when {
+                    !p.fromPlayer -> Color.rgb(255, 80, 45)
+                    p.spellType == SpellType.ARCANE_NOVA -> Color.rgb(215, 110, 255)
+                    p.spellType == SpellType.METEOR_LANCE -> Color.rgb(255, 140, 40)
+                    else -> Color.rgb(80, 235, 255)
+                }
+                particles.add(
+                    Particle(
+                        x = p.x + (Random.nextFloat() - 0.5f) * p.radius,
+                        y = p.y + (Random.nextFloat() - 0.5f) * p.radius,
+                        vx = -p.vx * 0.12f + (Random.nextFloat() - 0.5f) * 30f,
+                        vy = -p.vy * 0.12f + (Random.nextFloat() - 0.5f) * 30f,
+                        radius = Random.nextFloat() * 2.2f + 1.2f,
+                        color = trailColor,
+                        life = 0.22f,
+                        maxLife = 0.22f
+                    )
+                )
+            }
 
             if (p.lifeSeconds <= 0f || p.x < -50f || p.x > CastleLevelFactory.VIRTUAL_WIDTH + 50f || p.y > CastleLevelFactory.VIRTUAL_HEIGHT + 50f) {
                 iterator.remove()
@@ -586,6 +631,8 @@ class WorldEngine(
                         showBanner("¡Muro arcano revelado! Pasaje secreto abierto")
                     }
                     hitSolid = true
+                    val sparkColor = if (p.fromPlayer) Color.rgb(120, 240, 255) else Color.rgb(255, 120, 50)
+                    spawnBurst(p.x, p.y, sparkColor, 8, 40f, 180f, 1.8f, 4.2f, 0.15f, 0.35f, true)
                     break
                 }
             }
@@ -615,7 +662,9 @@ class WorldEngine(
                             enemy.alive = false
                             defeatedEnemyIds.add(enemy.uid)
                             score += enemy.archetype.scoreReward
+                            score += enemy.archetype.scoreReward
                             wizard.arcanePower += 1
+                            triggerShake(0.16f, if (enemy.archetype == EnemyArchetype.TROLL) 7.5f else 4.5f)
                             spawnBurst(enemy.x + enemy.archetype.width / 2f, enemy.y + enemy.archetype.height / 2f, Color.MAGENTA, 20)
                         }
                         if (!p.piercing) {
@@ -668,20 +717,28 @@ class WorldEngine(
                 when (item.type) {
                     CollectibleType.MANA_ORB -> {
                         wizard.mana = min(wizard.maxMana, wizard.mana + item.value)
+                        wizard.mana = min(wizard.maxMana, wizard.mana + item.value)
+                        spawnBurst(item.x, item.y, Color.rgb(40, 230, 255), 18, 50f, 240f, 2.5f, 6f, 0.25f, 0.5f, true)
                         showBanner("+${item.value} Maná Arcano")
                     }
                     CollectibleType.HEALTH_CRYSTAL -> {
                         wizard.hp = min(wizard.maxHp, wizard.hp + item.value)
+                        wizard.hp = min(wizard.maxHp, wizard.hp + item.value)
+                        spawnBurst(item.x, item.y, Color.rgb(255, 60, 105), 18, 50f, 240f, 2.5f, 6f, 0.25f, 0.5f, true)
                         showBanner("+${item.value} Vitalidad")
                     }
                     CollectibleType.ARCANE_TOME_POWER -> {
                         wizard.arcanePower += item.value
+                        wizard.arcanePower += item.value
+                        spawnBurst(item.x, item.y, Color.rgb(255, 215, 60), 22, 60f, 260f, 2.8f, 6.5f, 0.3f, 0.55f, true)
                         showBanner("+${item.value} Poder Arcano (Total: ${wizard.arcanePower})")
                     }
                     CollectibleType.KEY_ARCANE -> {
                         item.keyId?.let { wizard.collectedKeys.add(it) }
                         audio.playSecretFound()
                         haptics.pulseSecretDiscovered()
+                        triggerShake(0.20f, 6f)
+                        spawnBurst(item.x, item.y, Color.rgb(255, 240, 100), 24, 60f, 270f, 3f, 6.5f, 0.3f, 0.6f, true)
                         showBanner("¡Llave Arcana obtenida! Cámara del Dragón desbloqueable")
                     }
                     CollectibleType.SPELL_NOVA_SCROLL -> {
@@ -690,15 +747,18 @@ class WorldEngine(
                         wizard.arcanePower += item.value
                         audio.playSecretFound()
                         haptics.pulseSecretDiscovered()
+                        triggerShake(0.20f, 6f)
+                        spawnBurst(item.x, item.y, Color.rgb(205, 115, 255), 28, 70f, 300f, 3f, 7f, 0.35f, 0.65f, true)
                         showBanner("¡Pergamino antiguo! Nuevo hechizo: Nova Astral")
                     }
                     CollectibleType.FATIGUE_ELIXIR -> {
                         wizard.fatigue = max(0f, wizard.fatigue - item.value)
                         wizard.mana = min(wizard.maxMana, wizard.mana + 25f)
+                        wizard.mana = min(wizard.maxMana, wizard.mana + 25f)
+                        spawnBurst(item.x, item.y, Color.rgb(90, 255, 160), 20, 50f, 250f, 2.5f, 6f, 0.25f, 0.5f, true)
                         showBanner("Elixir vigorizante: Fatiga reducida")
                     }
                 }
-                spawnBurst(item.x, item.y, Color.CYAN, 16)
             }
         }
 
@@ -721,12 +781,15 @@ class WorldEngine(
 
     private fun damageWizard(rawAmount: Float) {
         if (wizard.invulnerableTimer > 0f) return
-        val mitigated = if (wizard.shieldActive) rawAmount * 0.28f else rawAmount
+        val mitigated = if (wizard.shieldActive) {
+            spawnBurst(wizard.x + wizard.width / 2f, wizard.y + wizard.height / 2f, Color.rgb(100, 230, 255), 14, 70f, 240f, 2.5f, 5.5f, 0.2f, 0.45f, true)
+            rawAmount * 0.28f
+        } else rawAmount
         wizard.hp = max(0f, wizard.hp - mitigated)
         wizard.invulnerableTimer = 0.65f
         audio.playPlayerHurt()
         haptics.pulseDamageTaken()
-        triggerShake(0.22f, 8f)
+        if (wizard.shieldActive) triggerShake(0.14f, 4.5f) else triggerShake(0.22f, 8f)
         spawnBurst(wizard.x + wizard.width / 2f, wizard.y + wizard.height / 2f, Color.RED, 16)
 
         if (wizard.hp <= 0f) {
@@ -803,7 +866,11 @@ class WorldEngine(
         val it = particles.iterator()
         while (it.hasNext()) {
             val pt = it.next()
+            pt.vx *= (1f - 2.4f * dt)
+            pt.vy = (pt.vy - 38f * dt) * (1f - 2.4f * dt)
             pt.x += pt.vx * dt
+            pt.y += pt.vy * dt
+            pt.radius = max(0.6f, pt.radius - 3.2f * dt)
             pt.y += pt.vy * dt
             pt.life -= dt
             pt.alpha = ((pt.life / pt.maxLife).coerceIn(0f, 1f) * 255).toInt()
@@ -811,19 +878,66 @@ class WorldEngine(
         }
     }
 
-    private fun spawnBurst(cx: Float, cy: Float, color: Int, count: Int) {
+    private fun spawnBurst(
+        cx: Float,
+        cy: Float,
+        color: Int,
+        count: Int,
+        minSpeed: Float = 55f,
+        maxSpeed: Float = 260f,
+        minRadius: Float = 2.5f,
+        maxRadius: Float = 6.5f,
+        minLife: Float = 0.25f,
+        maxLife: Float = 0.55f,
+        includeWhiteCore: Boolean = true
+    ) {
         repeat(count) {
             val angle = Random.nextFloat() * 6.283f
-            val spd = Random.nextFloat() * 220f + 50f
+            val spd = Random.nextFloat() * (maxSpeed - minSpeed) + minSpeed
+            val lifeSpan = Random.nextFloat() * (maxLife - minLife) + minLife
+            val sparkColor = if (includeWhiteCore && Random.nextFloat() < 0.28f) Color.WHITE else color
             particles.add(
                 Particle(
                     x = cx,
                     y = cy,
                     vx = cos(angle) * spd,
                     vy = sin(angle) * spd,
-                    radius = Random.nextFloat() * 5f + 2.5f,
-                    color = color,
-                    life = Random.nextFloat() * 0.35f + 0.25f
+                    radius = Random.nextFloat() * (maxRadius - minRadius) + minRadius,
+                    color = sparkColor,
+                    life = lifeSpan,
+                    maxLife = lifeSpan
+                )
+            )
+        }
+    }
+
+    private fun spawnDirectionalBurst(
+        cx: Float,
+        cy: Float,
+        color: Int,
+        count: Int,
+        dirX: Float,
+        dirY: Float,
+        spread: Float = 0.5f,
+        minSpeed: Float = 80f,
+        maxSpeed: Float = 300f
+    ) {
+        val baseAngle = kotlin.math.atan2(dirY.toDouble(), dirX.toDouble()).toFloat()
+        repeat(count) {
+            val angle = baseAngle + (Random.nextFloat() - 0.5f) * spread * 2f
+            val spd = Random.nextFloat() * (maxSpeed - minSpeed) + minSpeed
+            val lifeSpan = Random.nextFloat() * 0.25f + 0.18f
+            val sparkColor = if (Random.nextFloat() < 0.35f) Color.WHITE else color
+            particles.add(
+                Particle(
+                    x = cx,
+                    y = cy,
+                    vx = cos(angle) * spd,
+                    vy = sin(angle) * spd,
+                    radius = Random.nextFloat() * 3.5f + 1.8f,
+                    color = sparkColor,
+                    life = lifeSpan,
+                    maxLife = lifeSpan
                 )
             )
         }
@@ -835,8 +949,11 @@ class WorldEngine(
     }
 
     private fun triggerShake(duration: Float, mag: Float) {
-        screenShakeTimer = duration
-        screenShakeMagnitude = mag
+        if (mag >= screenShakeMagnitude || screenShakeTimer <= 0f) {
+            screenShakeTimer = duration
+            screenShakeMaxDuration = max(duration, 0.001f)
+            screenShakeMagnitude = mag
+        }
     }
 
     private fun overlaps(ax: Float, ay: Float, aw: Float, ah: Float, bx: Float, by: Float, bw: Float, bh: Float): Boolean {

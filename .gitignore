@@ -11,4 +11,5 @@ local.properties
 __pycache__/
 *.docx
 *.ps1
+*.zip
 '@ | Out-File -FilePath ".gitignore" -Encoding utf8
