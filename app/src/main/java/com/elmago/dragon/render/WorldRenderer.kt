@@ -1272,4 +1272,3 @@ class WorldRenderer(
         }
     }
 }
-
