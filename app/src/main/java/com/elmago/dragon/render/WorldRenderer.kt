@@ -1,6 +1,4 @@
-
-
-package com.elmago.dragon.render
+package com.elmago.dragon.render
 
 import android.graphics.*
 import com.elmago.dragon.engine.GameState
