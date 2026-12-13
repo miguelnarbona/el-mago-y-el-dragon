@@ -1,0 +1,2 @@
+﻿ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+ .\Extraer-CodigoDrive.ps1 -Path "." -KeepDocx

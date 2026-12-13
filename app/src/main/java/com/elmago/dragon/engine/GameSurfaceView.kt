@@ -48,8 +48,10 @@ class GameSurfaceView(context: Context) : SurfaceView(context), SurfaceHolder.Ca
     }
 
     fun pauseGame() {
-        if (worldEngine.state == GameState.PLAYING) {
-            worldEngine.state = GameState.PAUSED
+        synchronized(holder) {
+            if (worldEngine.state == GameState.PLAYING) {
+                worldEngine.state = GameState.PAUSED
+            }
         }
         stopLoop()
     }
@@ -79,10 +81,18 @@ class GameSurfaceView(context: Context) : SurfaceView(context), SurfaceHolder.Ca
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        inputController.onTouchEvent(event, worldEngine.state == GameState.PLAYING)
-        if (inputController.screenTapConsumed) {
-            worldRenderer.handleOverlayTap(inputController.lastTapX, inputController.lastTapY, width.toFloat(), height.toFloat())
-            inputController.consumeSingleFrameTriggers()
+        synchronized(holder) {
+            val isPlaying = worldEngine.state == GameState.PLAYING
+            inputController.onTouchEvent(event, isPlaying)
+            if (!isPlaying && inputController.screenTapConsumed) {
+                worldRenderer.handleOverlayTap(
+                    inputController.lastTapX,
+                    inputController.lastTapY,
+                    width.toFloat(),
+                    height.toFloat()
+                )
+                inputController.consumeSingleFrameTriggers()
+            }
         }
         performClick()
         return true

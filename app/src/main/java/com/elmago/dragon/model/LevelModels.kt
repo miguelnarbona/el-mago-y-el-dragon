@@ -7,7 +7,12 @@ data class PlatformBlock(
     val height: Float,
     val oneWay: Boolean = false,
     val isSecretWall: Boolean = false,
-    val secretId: String? = null
+    val secretId: String? = null,
+    val isCrumbling: Boolean = false,
+    val moveRangeX: Float = 0f,
+    val moveRangeY: Float = 0f,
+    val moveSpeed: Float = 1.4f,
+    val movePhase: Float = 0f
 )
 
 data class HazardZone(
@@ -18,12 +23,43 @@ data class HazardZone(
     val dps: Float = 26f
 )
 
+data class WindCurrentZone(
+    val x: Float,
+    val y: Float,
+    val width: Float,
+    val height: Float,
+    val upwardAccel: Float = 2150f,
+    val maxUpwardSpeed: Float = -540f
+)
+
+data class RunicPylon(
+    val uid: String,
+    val x: Float,
+    val y: Float,
+    val requiredSpell: SpellType? = null,
+    val label: String = "Altar Rúnico"
+)
+
+data class WallTrap(
+    val uid: String,
+    val x: Float,
+    val y: Float,
+    val dirX: Float,
+    val dirY: Float = 0f,
+    val interval: Float = 2.4f,
+    val phaseOffset: Float = 0f,
+    val damage: Float = 16f
+)
+
 enum class CollectibleType {
     MANA_ORB,
     HEALTH_CRYSTAL,
     ARCANE_TOME_POWER,
     KEY_ARCANE,
     SPELL_NOVA_SCROLL,
+    SPELL_FROST_SCROLL,
+    SPELL_LIGHTNING_SCROLL,
+    RELIC_ARTIFACT,
     FATIGUE_ELIXIR
 }
 
@@ -34,6 +70,7 @@ data class CollectibleItem(
     val y: Float,
     val value: Int = 10,
     val keyId: String? = null,
+    val relicType: RelicType? = null,
     var collected: Boolean = false
 )
 
@@ -56,6 +93,7 @@ data class RoomPortal(
     val spawnY: Float,
     val destinationType: DoorDestinationType,
     val requiredKeyId: String? = null,
+    val requiredPylonIds: List<String> = emptyList(),
     val label: String = "Pasaje"
 )
 
@@ -74,6 +112,7 @@ data class RoomDefinition(
     val hasPrincess: Boolean = false,
     val requiredArcanePowerForDragon: Int = 15,
     val requiredKeyForDragon: String? = null,
+    val darkVisibilityMode: Boolean = false,
     val ambientTopColor: Int,
     val ambientBottomColor: Int,
     val platforms: List<PlatformBlock>,
@@ -81,11 +120,25 @@ data class RoomDefinition(
     val enemies: List<EnemyEntity>,
     val collectibles: List<CollectibleItem>,
     val portals: List<RoomPortal>,
-    val torches: List<TorchLight>
+    val torches: List<TorchLight>,
+    val pylons: List<RunicPylon> = emptyList(),
+    val windZones: List<WindCurrentZone> = emptyList(),
+    val wallTraps: List<WallTrap> = emptyList()
 )
 
 data class LevelDefinition(
     val levelNumber: Int,
     val title: String,
-    val rooms: List<RoomDefinition>
+    val rooms: List<RoomDefinition>,
+    val seasonNumber: Int = 1,
+    val biomeTheme: String = "CASTLE_ASH",
+    val dragonName: String = "Dragón Guardián",
+    val princessName: String = "Princesa del Alba"
+)
+
+data class SeasonDefinition(
+    val seasonNumber: Int,
+    val title: String,
+    val subtitle: String,
+    val levels: List<LevelDefinition>
 )

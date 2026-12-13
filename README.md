@@ -1,5 +1,5 @@
-El Mago y el Dragón (Android 12+ / Kotlin)
-Videojuego nativo de acción, exploración no lineal, plataformas 2D y hechicería táctica diseñado en Kotlin puro para Android 12 (API 31) o superior en orientación horizontal (Landscape), inspirado en los clásicos de fantasía retro (The Wizard) con combate en tiempo real, gestión de maná y fatiga, habitaciones secretas, duelos contra dragones guardianes, guardado completo de partida y ranking competitivo en línea.
+El Mago y el Dragón (Android 11+ / Kotlin)
+Videojuego nativo de acción, exploración no lineal, plataformas 2D y hechicería táctica diseñado en Kotlin puro para Android 11 (API 30) o superior en orientación horizontal (Landscape), inspirado en los clásicos de fantasía retro (The Wizard) con combate en tiempo real, gestión de maná y fatiga, habitaciones secretas, duelos contra dragones guardianes, guardado completo de partida y ranking competitivo en línea.
 
 
 Arquitectura Técnica y Decisiones de Ingeniería
@@ -12,9 +12,9 @@ WorldEngine: Física 2D (gravedad, fricción, plataformas sólidas y semitravesa
 WizardEntity & FatigueSystem: Control de HP, Maná, Poder Arcano y Fatiga (0..100). Abusar de hechizos pesados frente a enemigos menores penaliza velocidad, salto, regeneración de maná y resistencia frente al Dragón.
 BestiaryAI: Comportamientos diferenciados para Elfos (ágiles y proyectiles rápidos), Enanos (guardia frontal blindada que exige flanqueo o ruptura), Trolls (tanques de alto HP que inducen gasto excesivo de maná) y Huargos (embestidas agresivas).
 DragonBoss: Jefe de nivel con telegrafía visual clara, aliento de fuego, lluvia de meteoros, embestida aérea y evaluación previa del estado del mago (fatiga, maná, llaves y poder), incluyendo sistema de 3 reintentos con penalización progresiva de poder acumulado.
-Audio Procedural Chiptune y Háptica (VibratorManager API 31+):
+Audio Procedural Chiptune y Háptica (VibratorManager API 31+ / Vibrator API 30):
 RetroAudioEngine: Síntesis PCM en tiempo real mediante AudioTrack (ondas cuadrada, triangular y ruido blanco) para efectos retro (disparos arcanos, saltos, secretos descubiertos, fatiga y rugidos de dragón) sin requerir archivos .mp3/.wav externos.
-HapticFeedbackManager: Uso nativo de VibratorManager (Android 12+) para pulsos táctiles calibrados.
+HapticFeedbackManager: Uso de VibratorManager en API 31+ con respaldo nativo a Vibrator + VibrationEffect en API 30 para pulsos táctiles calibrados sin pérdida de fidelidad háptica.
 Persistencia Local y Ranking Online (SharedPreferences + JSON):
 Guardado instantáneo del estado completo (nivel, sala, coordenadas (x, y), HP, maná, fatiga, poder, llaves, hechizos, puertas/secretos abiertos y puntuación).
 Cliente HTTP nativo (HttpURLConnection con respaldo/caché local offline y tabla competitiva sincronizable) para competir por Mayor Nivel, Mayor Puntuación y Mayor Poder.

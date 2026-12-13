@@ -15,6 +15,8 @@ data class GameSaveSnapshot(
     val dragonDefeated: Boolean = false,
     val keys: Set<String> = emptySet(),
     val unlockedSpells: Set<String> = setOf(SpellType.SPARK_BOLT.name, SpellType.METEOR_LANCE.name),
+    val unlockedRelics: Set<String> = emptySet(),
+    val activatedPylonIds: Set<String> = emptySet(),
     val collectedItemIds: Set<String> = emptySet(),
     val openedSecretIds: Set<String> = emptySet(),
     val defeatedEnemyIds: Set<String> = emptySet(),

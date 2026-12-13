@@ -29,6 +29,8 @@ class GamePersistenceManager(context: Context) {
             .putBoolean("dragon_defeated", snapshot.dragonDefeated)
             .putStringSet("keys", snapshot.keys)
             .putStringSet("unlocked_spells", snapshot.unlockedSpells)
+            .putStringSet("unlocked_relics", snapshot.unlockedRelics)
+            .putStringSet("activated_pylons", snapshot.activatedPylonIds)
             .putStringSet("collected_items", snapshot.collectedItemIds)
             .putStringSet("opened_secrets", snapshot.openedSecretIds)
             .putStringSet("defeated_enemies", snapshot.defeatedEnemyIds)
@@ -59,6 +61,8 @@ class GamePersistenceManager(context: Context) {
                 "unlocked_spells",
                 setOf(SpellType.SPARK_BOLT.name, SpellType.METEOR_LANCE.name)
             )?.toSet() ?: setOf(SpellType.SPARK_BOLT.name, SpellType.METEOR_LANCE.name),
+            unlockedRelics = prefs.getStringSet("unlocked_relics", emptySet())?.toSet() ?: emptySet(),
+            activatedPylonIds = prefs.getStringSet("activated_pylons", emptySet())?.toSet() ?: emptySet(),
             collectedItemIds = prefs.getStringSet("collected_items", emptySet())?.toSet() ?: emptySet(),
             openedSecretIds = prefs.getStringSet("opened_secrets", emptySet())?.toSet() ?: emptySet(),
             defeatedEnemyIds = prefs.getStringSet("defeated_enemies", emptySet())?.toSet() ?: emptySet(),
