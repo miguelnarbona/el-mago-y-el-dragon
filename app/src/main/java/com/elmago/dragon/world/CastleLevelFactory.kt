@@ -1,8 +1,4 @@
-
-
-
-
-package com.elmago.dragon.world
+package com.elmago.dragon.world
 
 import android.graphics.Color
 import com.elmago.dragon.model.*
@@ -1868,4 +1864,3 @@ object CastleLevelFactory {
         )
     }
 }
-
