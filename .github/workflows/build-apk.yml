@@ -14,6 +14,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -45,16 +47,9 @@ jobs:
       - name: Build Unsigned Release APK
         run: ./gradlew assembleRelease --stacktrace
 
-      - name: Upload Debug APK Artifact
-        uses: actions/upload-artifact@v3
-        with:
-          name: el-mago-y-el-dragon-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
-      - name: Upload Unsigned Release APK Artifact
-        uses: actions/upload-artifact@v3
-        with:
-          name: el-mago-y-el-dragon-release-unsigned-apk
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: warn
+      - name: Publish APKs to GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="apk-build-${{ github.run_number }}"
+          gh release create "$TAG" app/build/outputs/apk/**/*.apk --title "Android APK Build #${{ github.run_number }}" --notes "Automated build of Android APKs (debug and unsigned release)."
