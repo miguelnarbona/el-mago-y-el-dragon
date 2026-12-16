@@ -187,11 +187,11 @@ class WorldEngine(
             unlockedSpells = wizard.unlockedSpells.map { it.name }.toSet(),
             collectedItemIds = collectedItemIds.toSet(),
             openedSecretIds = openedSecretIds.toSet(),
-            defeatedEnemyIds = defeatedEnemyIds.toSet()
-
+            defeatedEnemyIds = defeatedEnemyIds.toSet(),
             unlockedRelics = wizard.unlockedRelics.map { it.name }.toSet(),
             activatedPylonIds = activatedPylonIds.toSet(),
         )
+
         persistence.saveGame(snap)
         leaderboardService.submitScore { leaderboardEntries = it }
         showBanner("Progreso guardado en el Grimorio")
