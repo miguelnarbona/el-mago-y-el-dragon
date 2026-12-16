@@ -1,7 +1,4 @@
-
-
-
-package com.elmago.dragon.engine
+package com.elmago.dragon.engine
 
 import android.graphics.Color
 import com.elmago.dragon.audio.HapticFeedbackManager
@@ -1628,4 +1625,3 @@ class WorldEngine(
         return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by
     }
 }
-
